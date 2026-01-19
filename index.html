@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="快递状态智能预测查询系统">
+    <title>快递物流查询</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📦</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-color: #1890ff;
+            --secondary-color: #52c41a;
+            --warning-color: #fa8c16;
+            --error-color: #f5222d;
+            --text-primary: #262626;
+            --text-secondary: #595959;
+            --background: #ffffff;
+            --surface: #fafafa;
+            --border: #d9d9d9;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            line-height: 1.6;
+            color: var(--text-primary);
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 480px;
+            background: var(--background);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            animation: fadeIn 0.8s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #40a9ff 100%);
+            color: white;
+            padding: 30px 25px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .header::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='200' height='200' viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M37.5 75c0-9.8 7.9-17.7 17.7-17.7 9.8 0 17.7 7.9 17.7 17.7 0 9.8-7.9 17.7-17.7 17.7-9.8 0-17.7-7.9-17.7-17.7zm98 38c0-9.8 7.9-17.7 17.7-17.7 9.8 0 17.7 7.9 17.7 17.7 0 9.8-7.9 17.7-17.7 17.7-9.8 0-17.7-7.9-17.7-17.7zm-122 9c0-9.8 7.9-17.7 17.7-17.7 9.8 0 17.7 7.9 17.7 17.7 0 9.8-7.9 17.7-17.7 17.7-9.8 0-17.7-7.9-17.7-17.7zm98-85c0-9.8 7.9-17.7 17.7-17.7 9.8 0 17.7 7.9 17.7 17.7 0 9.8-7.9 17.7-17.7 17.7-9.8 0-17.7-7.9-17.7-17.7z' fill='%23ffffff' fill-opacity='0.05' fill-rule='evenodd'/%3E%3C/svg%3E");
+            opacity: 0.1;
+        }
+        
+        .logo {
+            font-size: 40px;
+            margin-bottom: 15px;
+            display: block;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));
+            animation: bounce 2s infinite;
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .header h1 {
+            font-size: 26px;
+            margin-bottom: 10px;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.95;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .content {
+            padding: 30px 25px;
+        }
+        
+        .input-section {
+            margin-bottom: 25px;
+        }
+        
+        .input-group {
+            margin-bottom: 20px;
+        }
+        
+        .input-label {
+            display: block;
+            margin-bottom: 10px;
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .input-label::before {
+            content: '📝';
+        }
+        
+        .input-field {
+            width: 100%;
+            padding: 16px 20px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            background: var(--surface);
+            color: var(--text-primary);
+            letter-spacing: 1px;
+        }
+        
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(24, 144, 255, 0.1);
+        }
+        
+        .input-field::placeholder {
+            color: #8c8c8c;
+        }
+        
+        .btn {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--primary-color) 0%, #40a9ff 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 5px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 25px rgba(24, 144, 255, 0.3);
+        }
+        
+        .btn:hover::after {
+            left: 100%;
+        }
+        
+        .btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn span {
+            font-size: 18px;
+        }
+        
+        .result-section {
+            margin-top: 25px;
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border-radius: 16px;
+            padding: 25px;
+            border: 1px solid var(--border);
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--primary-color);
+        }
+        
+        .result-title {
+            font-size: 20px;
+            color: var(--text-primary);
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .result-title::before {
+            content: '📦';
+        }
+        
+        .status-badge {
+            font-size: 14px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .status-waiting {
+            background: var(--warning-color);
+            color: white;
+        }
+        
+        .status-shipping {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .status-arrived {
+            background: var(--secondary-color);
+            color: white;
+        }
+        
+        .timeline {
+            position: relative;
+            padding: 20px 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 24px;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: linear-gradient(to bottom, var(--primary-color), #40a9ff);
+            border-radius: 2px;
+        }
+        
+        .timeline-item {
+            display: flex;
+            align-items: flex-start;
+            margin-bottom: 28px;
+            position: relative;
+            opacity: 0.6;
+            transition: opacity 0.3s ease;
+        }
+        
+        .timeline-item.active {
+            opacity: 1;
+        }
+        
+        .timeline-dot {
+            width: 48px;
+            height: 48px;
+            background: white;
+            border: 3px solid var(--border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 20px;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 1;
+            font-weight: 700;
+            color: var(--text-secondary);
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+        
+        .timeline-item.active .timeline-dot {
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            box-shadow: 0 0 0 6px rgba(24, 144, 255, 0.1);
+        }
+        
+        .timeline-item.completed .timeline-dot {
+            background: var(--secondary-color);
+            border-color: var(--secondary-color);
+            color: white;
+            box-shadow: 0 0 0 6px rgba(82, 196, 26, 0.1);
+        }
+        
+        .timeline-content {
+            flex: 1;
+            padding-top: 8px;
+        }
+        
+        .timeline-title {
+            font-weight: 700;
+            font-size: 17px;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+            transition: color 0.3s ease;
+        }
+        
+        .timeline-item.active .timeline-title {
+            color: var(--primary-color);
+        }
+        
+        .timeline-item.completed .timeline-title {
+            color: var(--secondary-color);
+        }
+        
+        .timeline-date {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .timeline-date::before {
+            content: '🕒';
+            font-size: 12px;
+        }
+        
+        .timeline-desc {
+            font-size: 14px;
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+        
+        .error-section {
+            margin-top: 25px;
+            background: linear-gradient(135deg, #fff1f0 0%, #ffccc7 100%);
+            border-radius: 16px;
+            padding: 30px 25px;
+            border: 1px solid #ffa39e;
+            text-align: center;
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+        
+        .error-icon {
+            font-size: 48px;
+            margin-bottom: 20px;
+            display: block;
+            animation: shake 0.5s ease;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+        
+        .error-title {
+            font-size: 20px;
+            color: #cf1322;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        .error-message {
+            font-size: 15px;
+            color: #a8071a;
+            line-height: 1.6;
+        }
+        
+        .update-info {
+            text-align: center;
+            padding-top: 20px;
+            margin-top: 25px;
+            border-top: 1px dashed var(--border);
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .update-info::before {
+            content: '🔄';
+            font-size: 12px;
+            animation: spin 2s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .loader {
+            text-align: center;
+            padding: 40px 0;
+            display: none;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @media (max-width: 480px) {
+            .container {
+                border-radius: 16px;
+            }
+            
+            .header {
+                padding: 25px 20px;
+            }
+            
+            .content {
+                padding: 25px 20px;
+            }
+            
+            .header h1 {
+                font-size: 22px;
+            }
+            
+            .result-title {
+                font-size: 18px;
+            }
+        }
+        
+        @media (max-width: 360px) {
+            body {
+                padding: 15px;
+            }
+            
+            .header {
+                padding: 20px 15px;
+            }
+            
+            .content {
+                padding: 20px 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">🚚</div>
+            <h1>快递物流查询</h1>
+            <p>智能预测快递状态</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <div class="input-group">
+                    <label class="input-label" for="trackingNumber">快递单号</label>
+                    <input type="text" 
+                           class="input-field"
+                           id="trackingNumber" 
+                           placeholder="请输入快递单号"
+                           autocomplete="off"
+                           spellcheck="false"
+                           autofocus>
+                </div>
+                
+                <button class="btn" onclick="checkExpressStatus()">
+                    <span>🔍</span>
+                    查询物流状态
+                </button>
+            </div>
+            
+            <!-- 加载状态 -->
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p>正在查询物流信息...</p>
+            </div>
+            
+            <!-- 查询结果 -->
+            <div class="result-section" id="resultSection">
+                <div class="result-header">
+                    <div class="result-title">物流信息</div>
+                    <div class="status-badge" id="currentStatus">已揽件</div>
+                </div>
+                
+                <div class="timeline" id="timeline">
+                    <!-- 时间线内容会动态生成 -->
+                </div>
+                
+                <div class="update-info" id="updateInfo">
+                    最后更新: <span id="currentTime"></span>
+                </div>
+            </div>
+            
+            <!-- 错误信息 -->
+            <div class="error-section" id="errorSection">
+                <div class="error-icon">❌</div>
+                <div class="error-title">后台查询不到结果</div>
+                <div class="error-message">请检查单号是否正确，或联系客服确认单号信息</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== 配置区域 ====================
+        // 在这里修改有效单号列表和发货日期
+        const CONFIG = {
+            // 有效单号列表（大小写不敏感）
+            validTrackingNumbers: [
+                "SF131313",  // 改为sf131313
+                "SF123456",
+                "YT888888",
+                "EXP202601"
+            ],
+            
+            // 每个单号的发货日期（YYYY-MM-DD格式）
+            shippingDates: {
+                "SF131313": "2026-01-22",  // 改为2026-01-22发货
+                "SF123456": "2026-01-18",
+                "YT888888": "2026-01-17",
+                "EXP202601": "2026-01-20"
+            },
+            
+            // 状态配置
+            statusConfig: {
+                0: { name: "已发货", className: "status-waiting", emoji: "📦" },
+                1: { name: "运输中", className: "status-shipping", emoji: "🚚" },
+                2: { name: "到达目的地", className: "status-arrived", emoji: "📍" }
+            }
+        };
+        // ==================== 配置结束 ====================
+        
+        // 获取当前时间的格式化字符串
+        function getCurrentTime() {
+            const now = new Date();
+            const hours = now.getHours().toString().padStart(2, '0');
+            const minutes = now.getMinutes().toString().padStart(2, '0');
+            const seconds = now.getSeconds().toString().padStart(2, '0');
+            return `${hours}:${minutes}:${seconds}`;
+        }
+        
+        // 获取当前日期的格式化字符串
+        function getCurrentDate() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const month = (now.getMonth() + 1).toString().padStart(2, '0');
+            const day = now.getDate().toString().padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+        
+        // 更新显示的时间
+        function updateTimeDisplay() {
+            const timeElement = document.getElementById('currentTime');
+            if (timeElement) {
+                const currentTime = getCurrentTime();
+                timeElement.textContent = currentTime;
+            }
+        }
+        
+        // 开始更新时间显示
+        function startTimeUpdater() {
+            updateTimeDisplay();
+            // 每秒更新一次时间
+            setInterval(updateTimeDisplay, 1000);
+        }
+        
+        // 验证输入的快递单号是否有效
+        function validateTrackingNumber(trackingNumber) {
+            // 清理输入：移除空格，转换为大写
+            const cleanNumber = trackingNumber.trim().toUpperCase();
+            
+            // 检查单号是否在有效列表中
+            return CONFIG.validTrackingNumbers.includes(cleanNumber);
+        }
+        
+        // 计算天数差（当前日期 - 发货日期）
+        function calculateDaysDifference(startDate, currentDate) {
+            const start = new Date(startDate);
+            const current = new Date(currentDate);
+            
+            // 设置为同一天的0点，避免时间影响
+            start.setHours(0, 0, 0, 0);
+            current.setHours(0, 0, 0, 0);
+            
+            // 计算天数差（毫秒转天）
+            const timeDiff = current.getTime() - start.getTime();
+            return Math.floor(timeDiff / (1000 * 3600 * 24));
+        }
+        
+        // 检查是否到达目标日期（例如2026-01-24）
+        function isArrived(targetDateStr) {
+            const targetDate = new Date(targetDateStr);
+            const currentDate = new Date();
+            
+            // 设置为同一天的0点，避免时间影响
+            targetDate.setHours(0, 0, 0, 0);
+            currentDate.setHours(0, 0, 0, 0);
+            
+            // 如果当前日期大于等于目标日期，表示已到达
+            return currentDate.getTime() >= targetDate.getTime();
+        }
+        
+        // 生成时间线数据
+        function generateTimeline(startDate, currentDay) {
+            const timelineData = [];
+            const start = new Date(startDate);
+            const now = new Date();
+            
+            // 获取当前时间
+            const currentTime = getCurrentTime();
+            
+            // 计算目标到达日期（发货日期+2天，即第三天到达）
+            const targetArrivalDate = new Date(start);
+            targetArrivalDate.setDate(targetArrivalDate.getDate() + 2);
+            const hasArrived = isArrived(targetArrivalDate.toISOString().split('T')[0]);
+            
+            // 第1天：已发货 (2026-01-22)
+            const day1 = new Date(start);
+            timelineData.push({
+                day: 1,
+                date: formatDate(day1),
+                time: currentDay >= 0 ? currentTime : "",
+                title: "已发货",
+                emoji: "📦",
+                description: "商家已发货，等待快递员取件",
+                isActive: currentDay >= 0,
+                isCompleted: currentDay >= 0
+            });
+            
+            // 第2天：运输中 (2026-01-23)
+            const day2 = new Date(start);
+            day2.setDate(day2.getDate() + 1);
+            timelineData.push({
+                day: 2,
+                date: formatDate(day2),
+                time: currentDay >= 1 ? currentTime : "",
+                title: "运输中",
+                emoji: "🚚",
+                description: "包裹正在运输途中，前往目的地城市",
+                isActive: currentDay >= 1,
+                isCompleted: currentDay >= 1
+            });
+            
+            // 第3天：根据是否到达显示不同状态 (2026-01-24)
+            const day3 = new Date(start);
+            day3.setDate(day3.getDate() + 2);
+            
+            let day3Title = "预计到达";
+            let day3Emoji = "📍";
+            let day3Description = "包裹预计今天到达目的地";
+            
+            // 如果已经到达目标日期
+            if (hasArrived) {
+                day3Title = "已到达签收";
+                day3Emoji = "✅";
+                day3Description = "包裹已到达并签收";
+            }
+            
+            timelineData.push({
+                day: 3,
+                date: formatDate(day3),
+                time: currentDay >= 2 ? currentTime : "",
+                title: day3Title,
+                emoji: day3Emoji,
+                description: day3Description,
+                isActive: currentDay >= 2,
+                isCompleted: currentDay >= 2 && hasArrived
+            });
+            
+            return timelineData;
+        }
+        
+        // 格式化日期为中文
+        function formatDate(date) {
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            const weekdays = ['日', '一', '二', '三', '四', '五', '六'];
+            const weekday = weekdays[date.getDay()];
+            return `${month}月${day}日 周${weekday}`;
+        }
+        
+        // 查询快递状态
+        function checkExpressStatus() {
+            const trackingNumber = document.getElementById('trackingNumber').value;
+            
+            // 隐藏所有可能显示的区域
+            document.getElementById('resultSection').style.display = 'none';
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('loader').style.display = 'block';
+            
+            // 模拟网络延迟
+            setTimeout(() => {
+                processQuery(trackingNumber);
+            }, 800);
+        }
+        
+        // 处理查询逻辑
+        function processQuery(trackingNumber) {
+            // 隐藏加载状态
+            document.getElementById('loader').style.display = 'none';
+            
+            // 验证单号
+            if (!validateTrackingNumber(trackingNumber)) {
+                // 显示错误信息
+                document.getElementById('errorSection').style.display = 'block';
+                
+                // 滚动到错误区域
+                setTimeout(() => {
+                    document.getElementById('errorSection').scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'center'
+                    });
+                }, 100);
+                return;
+            }
+            
+            // 单号有效，继续处理
+            const cleanNumber = trackingNumber.trim().toUpperCase();
+            
+            // 获取发货日期
+            let orderDate = CONFIG.shippingDates[cleanNumber];
+            
+            // 如果没有预设发货日期，使用今天
+            if (!orderDate) {
+                orderDate = new Date().toISOString().split('T')[0];
+            }
+            
+            const today = getCurrentDate();
+            
+            // 计算天数差
+            const dayDiff = calculateDaysDifference(orderDate, today);
+            
+            // 确定当前状态
+            let statusDay = Math.max(0, Math.min(2, dayDiff));
+            if (dayDiff < 0) statusDay = 0;
+            
+            const statusInfo = CONFIG.statusConfig[statusDay] || CONFIG.statusConfig[0];
+            
+            // 更新状态显示
+            const statusElement = document.getElementById('currentStatus');
+            statusElement.textContent = statusInfo.name;
+            statusElement.className = "status-badge " + statusInfo.className;
+            
+            // 生成时间线
+            const timelineData = generateTimeline(orderDate, dayDiff);
+            const timelineElement = document.getElementById('timeline');
+            timelineElement.innerHTML = '';
+            
+            timelineData.forEach(item => {
+                const itemDiv = document.createElement('div');
+                
+                // 设置CSS类
+                let className = 'timeline-item';
+                if (item.isCompleted) {
+                    className += ' completed';
+                }
+                if (item.isActive) {
+                    className += ' active';
+                }
+                itemDiv.className = className;
+                
+                // 格式化时间显示
+                let timeDisplay = item.date;
+                if (item.time) {
+                    timeDisplay += ` ${item.time}`;
+                }
+                
+                itemDiv.innerHTML = `
+                    <div class="timeline-dot">${item.emoji}</div>
+                    <div class="timeline-content">
+                        <div class="timeline-title">${item.title}</div>
+                        <div class="timeline-date">${timeDisplay}</div>
+                        <div class="timeline-desc">${item.description}</div>
+                    </div>
+                `;
+                
+                timelineElement.appendChild(itemDiv);
+            });
+            
+            // 显示结果区域
+            document.getElementById('resultSection').style.display = 'block';
+            
+            // 更新最后更新时间
+            updateTimeDisplay();
+            
+            // 滚动到结果区域
+            setTimeout(() => {
+                document.getElementById('resultSection').scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'start'
+                });
+            }, 100);
+        }
+        
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 开始实时更新时间
+            startTimeUpdater();
+            
+            // 按回车键查询
+            document.getElementById('trackingNumber').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    checkExpressStatus();
+                }
+            });
+            
+            // 输入框获得焦点时全选文本
+            document.getElementById('trackingNumber').addEventListener('focus', function() {
+                this.select();
+            });
+            
+            // 自动填入示例单号（可选）
+            setTimeout(() => {
+                document.getElementById('trackingNumber').value = "SF131313";
+            }, 500);
+        });
+        
+        // 添加页面可见性检测，当页面重新可见时更新时间
+        document.addEventListener('visibilitychange', function() {
+            if (!document.hidden) {
+                updateTimeDisplay();
+            }
+        });
+    </script>
+</body>
+</html>
